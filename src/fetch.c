@@ -57,6 +57,7 @@ int fetch_req_head(int client_fd, char* out_s) {
     return -2;
 }
 
+//Not working currently as intended, will probably remove it
 int fetch_req_body(int client_fd, char* out_s, size_t body_len) {
     if (!body_len) return 0;
     size_t curr_len = 0;
