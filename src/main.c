@@ -19,31 +19,33 @@
 #include <sys/sendfile.h>
 
 #include "utils.h"
+#include "fetch.h"
 
 char * separator = "\n--------------------\n";
 
-int get_header(int client_fd, char *buffer, size_t buffsize)
-{
-	char *delimiter = "\r\n\r\n";
-	int total = 0;
+// int get_header(int client_fd, char *buffer, size_t buffsize)
+// {
+// 	char *delimiter = "\r\n\r\n";
+// 	int total = 0;
 
-	while (1)
-	{
-		ssize_t remaining = buffsize - total;
-		ssize_t bytes_read = read(client_fd, buffer + total, remaining);
+// 	while (1)
+// 	{
+// 		ssize_t remaining = buffsize - total;
+// 		if (remaining == 0) return -2;
 
-		if (bytes_read <= 0) return -1;
-		else
-		{
-			total += bytes_read;
-			buffer[total] = '\0';
+// 		ssize_t bytes_read = read(client_fd, buffer + total, remaining);		
+// 		if (bytes_read <= 0) return -1;
+// 		else
+// 		{
+// 			total += bytes_read;
+// 			buffer[total] = '\0';
 
-			if (strstr(buffer, delimiter) != NULL) break;
-		}	
-	}
+// 			if (strstr(buffer, delimiter) != NULL) break;
+// 		}	
+// 	}
 
-	return total ? total : -1;
-}
+// 	return total ? total : -1;
+// }
 
 // Creates a socket, and binds it to a port number
 int create_server()
@@ -107,11 +109,25 @@ int run_server(int server_fd)
 
 		size_t req_max_size = 4096;
 		char req[req_max_size];
-		int req_length = get_header(out_fd, req, req_max_size);
-		printf("Req length : %d\n", req_length);
+		int req_length = fetch_req_head(out_fd, req);
+		printf("Request Head length : %d\n", req_length);
+		printf("Request : \n%s", req);
 		
+		// char * out_s = NULL;
+		// int req_body_length = fetch_req_body(out_fd, out_s, 5);
+		// printf("Request Body : %s\n", out_s);
+		// printf("Request Body Length : %d\n", req_body_length);
+		
+
 		if (req_length < 0)
 		{
+			if (req_length == -1) {
+				send(out_fd, internal_error, strlen(internal_error), 0);
+			}
+			else{
+				char* bad_request = "HTTP/1.1 400 BAD REQUEST\r\n\r\n";
+				send(out_fd, bad_request, strlen(bad_request), 0);
+			}
 			close(out_fd);
 			printf("Connection closed\n");
 			continue;
